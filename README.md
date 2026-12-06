@@ -1,4 +1,4 @@
-# Forever Weapon Swap 1.9.1
+# Forever Weapon Swap 1.9.2
 
 Two compact main-hand/off-hand sets for World of Warcraft: Forever (Interface 16001). No dependencies. Existing 1.0 main-hand choices and position settings are retained.
 
@@ -49,6 +49,8 @@ Weapon sets, the saved pole, position, visibility, size, opacity, and lock state
 - The pole and arrow hide when combat starts by default. Hiding the controls leaves your equipped gear in place. Use the cycle key or a direct set key to switch back. In combat the cycle key uses weapon sets only and does nothing if neither is configured.
 
 ## Settings
+
+**Disable right-click actions** is off by default. Turn it on to prevent right-click and Shift-right-click from saving or clearing weapons, off-hands, and the fishing pole, or changing consumable favorites. Left-click, drag-and-drop, and slash commands remain available. Turn the option off to clear a slot or change a favorite with right-click.
 
 Open **Options → AddOns → Forever Weapon Swap**, or type `/fws settings`. **Size** ranges from 60% to 200%, and **Opacity** ranges from 20% to 100%.
 
@@ -148,6 +150,8 @@ Enable **Enable third set** in settings to add Set 3 to the bar, cycle, direct b
 The optional translucent consumable dial displays the soonest-expiring active effect on each matching equipped hand or pole. Green changes to orange at 30% and red at 15%. Both thresholds are adjustable. Forever supplies remaining time, so percentages use the longest duration observed for that enchant on this character. A first observation halfway through an effect can overestimate the percentage until a fresh application is observed. The independent low-charge warning gently pulses the active consumable icon in the weapon drawer at five or fewer positive charges reported by the client.
 
 ## Changelog
+
+- **1.9.2** — Added an optional setting to disable right-click actions on the swap bar and consumable drawers.
 
 - **1.9.1** — Added an optional third weapon set, configurable consumable countdown dials and a low-charge drawer warning.
 

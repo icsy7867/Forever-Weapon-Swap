@@ -396,14 +396,18 @@ local function Tooltip(button, drawerOpened)
         return
     else
         GameTooltip:AddLine("Drop a main-hand weapon here", 1, 0.82, 0)
-        GameTooltip:AddLine("Or right-click to save your equipped weapon", 0.8, 0.8, 0.8)
+        if not db.disableRightClick then
+            GameTooltip:AddLine("Or right-click to save your equipped weapon", 0.8, 0.8, 0.8)
+        end
         GameTooltip:Show()
         return
     end
     GameTooltip:AddLine("Left-click: equip this entire set", 1, 1, 1)
     GameTooltip:AddLine("Drop a weapon here to save it", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Right-click: save the item equipped in this hand", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Shift-right-click: clear this slot (main-hand clears set)", 0.8, 0.8, 0.8)
+    if not db.disableRightClick then
+        GameTooltip:AddLine("Right-click: save the item equipped in this hand", 0.8, 0.8, 0.8)
+        GameTooltip:AddLine("Shift-right-click: clear this slot (main-hand clears set)", 0.8, 0.8, 0.8)
+    end
     GameTooltip:Show()
 end
 
@@ -830,7 +834,7 @@ local function CreateItemDrawer(parent, entries, getTarget, accepts, emptyText)
             if not db.showConsumableTooltips then return end
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetItemByID(entry.id)
-            if accepts then GameTooltip:AddLine("Right-click to star or unstar for this hand", 1, 0.82, 0) end
+            if accepts and not db.disableRightClick then GameTooltip:AddLine("Right-click to star or unstar for this hand", 1, 0.82, 0) end
             if entry.bonus then GameTooltip:AddLine("+" .. entry.bonus .. " Fishing", 0.3, 1, 0.3) end
             GameTooltip:Show()
         end)
@@ -841,7 +845,7 @@ local function CreateItemDrawer(parent, entries, getTarget, accepts, emptyText)
         end)
         row:HookScript("PostClick", function(self, button, down)
             if down or InCombatLockdown() then return end
-            if button == "RightButton" and accepts and menu:IsShown() and row:IsShown() then
+            if button == "RightButton" and not db.disableRightClick and accepts and menu:IsShown() and row:IsShown() then
                 local _, slot = getTarget(menu)
                 if slot and slot == menu.targetSlot then
                     if db.favorites[slot] == entry.id then db.favorites[slot] = nil
@@ -911,6 +915,7 @@ local function CreateFishing()
         if db.disableFishing then return end
         if InCombatLockdown() then Message("Fishing controls are available outside combat."); return end
         if mouseButton == "RightButton" then
+            if db.disableRightClick then return end
             if IsShiftKeyDown() then
                 db.fishingPole = nil
                 fishing.menu:Hide()
@@ -931,11 +936,16 @@ local function CreateFishing()
         if db.fishingPole then
             GameTooltip:SetItemByID(db.fishingPole.id)
             GameTooltip:AddLine("Left-click to equip", 1, 1, 1)
-            GameTooltip:AddLine("Shift-right-click to clear", 0.8, 0.8, 0.8)
+            if not db.disableRightClick then
+                GameTooltip:AddLine("Shift-right-click to clear", 0.8, 0.8, 0.8)
+            end
         else
             GameTooltip:AddLine("Fishing pole", 1, 0.82, 0)
         end
-        GameTooltip:AddLine("Drop a pole here or right-click to save your equipped pole", 0.8, 0.8, 0.8)
+        GameTooltip:AddLine("Drop a pole here to save it", 0.8, 0.8, 0.8)
+        if not db.disableRightClick then
+            GameTooltip:AddLine("Or right-click to save your equipped pole", 0.8, 0.8, 0.8)
+        end
         GameTooltip:Show()
     end)
     pole:SetScript("OnLeave", HideTooltip)
@@ -999,6 +1009,8 @@ local function RegisterSettings()
     end
     Threshold("orange", "Orange time remaining", 30)
     Threshold("red", "Red time remaining", 15)
+    local rightClick = Register("disableRightClick", "Disable right-click actions", Settings.VarType.Boolean, false)
+    Settings.CreateCheckbox(settingsCategory, rightClick, "Ignore right-click and Shift-right-click on the swap bar and its consumable drawers.")
     local lock = Register("locked", "Lock bar position", Settings.VarType.Boolean, false)
     Settings.CreateCheckbox(settingsCategory, lock, "Prevent dragging the WEAPONS header.")
     local size = Register("scale", "Size", Settings.VarType.Number, 1, ApplyAppearance)
@@ -1218,12 +1230,14 @@ local function CreateUI()
         button:HookScript("PostClick", function(self, mouseButton, down)
             if down then return end
             if mouseButton == "RightButton" then
+                if db.disableRightClick then return end
                 if IsShiftKeyDown() then ClearChoice(self.choice, self.isOffhand)
                 else Assign(self.choice, EquippedID(self.isOffhand and OFF_HAND or MAIN_HAND), self.isOffhand) end
             elseif mouseButton == "LeftButton" and CursorItemID() then
                 ReceiveWeapon(self)
             elseif not db.weapons[self.choice] then
-                Message("Drop an item here, or right-click to save the equipped item in this hand.")
+                Message(db.disableRightClick and "Drop an item here to save it."
+                    or "Drop an item here, or right-click to save the equipped item in this hand.")
             end
         end)
         button:SetScript("OnReceiveDrag", ReceiveWeapon)
@@ -1285,7 +1299,8 @@ local function Command(text)
     if not bar then return end
     local cmd, value = text:lower():match("^%s*(%S*)%s*(.-)%s*$")
     if cmd == "help" or cmd == "" then
-        Message("Drop main-hands into 1/2 and optional off-hands below. /fws equip 1|2, toggle, save 1|2, exact 1|2, macro 1|2, settings, lock, unlock, scale 0.6-2, reset, show, hide. Shift-right-click to clear a saved slot (main hand clears the set). Slash equipping is out of combat; use UI/keybind or copied native macros in combat.")
+        local clearHint = db.disableRightClick and "" or " Shift-right-click to clear a saved slot (main hand clears the set)."
+        Message("Drop main-hands into 1/2 and optional off-hands below. /fws equip 1|2, toggle, save 1|2, exact 1|2, macro 1|2, settings, lock, unlock, scale 0.6-2, reset, show, hide." .. clearHint .. " Slash equipping is out of combat; use UI/keybind or copied native macros in combat.")
         return
     end
     if cmd == "1" or cmd == "2" or cmd == "3" or cmd == "equip" then
@@ -1399,7 +1414,7 @@ local function LoadSettings()
     db.scale = math.max(0.6, math.min(2, tonumber(db.scale) or 1))
     db.opacity = math.max(20, math.min(100, tonumber(db.opacity) or 100))
     for key, default in pairs({ hideFishingInCombat=true, disableFishing=false, includeFishingInCycle=true,
-        thirdSet=false, enchantDial=true, chargePulse=true, showEquipmentTooltips=false, showConsumableTooltips=true, locked=false, hidden=false }) do
+        disableRightClick=false, thirdSet=false, enchantDial=true, chargePulse=true, showEquipmentTooltips=false, showConsumableTooltips=true, locked=false, hidden=false }) do
         if type(db[key]) ~= "boolean" then db[key] = default end
     end
 end

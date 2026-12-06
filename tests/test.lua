@@ -1004,3 +1004,38 @@ ms=30000; tick(); assert(dial.tint[2]==0.52)
 ms=15000; tick(); assert(dial.tint[2]==0.12)
 settings.FWS_enchantDial.set(false); tick(); assert(not dial.shown)
 io.write("PASS: optional third set, secure action removal and dial thresholds\n")
+
+local rightClick = settings.FWS_disableRightClick
+assert(rightClick.default == false and not rightClick.get())
+rightClick.set(true)
+local currentMain = ForeverWeaponSwapChoice1
+local currentOH = ForeverWeaponSwapOffhand1
+local currentPole = ForeverWeaponSwapFishingPole
+local savedSet = devDB.weapons[1]
+devDB.fishingPole = {id=700}
+local savedPole = devDB.fishingPole
+equipped, equippedOff = 200, 400
+click(currentMain, "RightButton")
+click(currentOH, "RightButton")
+currentPole.scripts.OnClick(currentPole, "RightButton")
+assert(devDB.weapons[1] == savedSet and not savedSet.offhand and devDB.fishingPole == savedPole)
+shift = true
+click(currentMain, "RightButton")
+currentPole.scripts.OnClick(currentPole, "RightButton")
+shift = false
+assert(devDB.weapons[1] == savedSet and devDB.fishingPole == savedPole)
+carried = {200, 300, 400, 700}
+equipped = 300
+reload.scripts.OnEvent(reload, "BAG_UPDATE_DELAYED")
+currentMain.scripts.OnEnter(currentMain)
+local liveDrawer = ForeverWeaponSwapBar.weaponDrawer
+local oilRow = Row(liveDrawer, 20749)
+assert(liveDrawer:IsShown() and oilRow:IsShown())
+click(oilRow, "RightButton")
+assert(devDB.favorites[16] == 8928)
+rightClick.set(false)
+click(oilRow, "RightButton")
+assert(devDB.favorites[16] == 20749)
+click(currentOH, "RightButton")
+assert(savedSet.offhand.id == 400)
+io.write("PASS: optional right-click lock on gear and consumable drawers\n")
